@@ -1092,8 +1092,8 @@
     <p class="lead">Want to peek back at anything before you send it? Tap any piece to change your mind.</p>
     ${rows}
     <div class="actions">
-      <button class="btn btn-primary" id="submit" ${allDone ? "" : "disabled"}>Submit my responses</button>
-      ${allDone ? "" : `<p class="small" style="text-align:center;margin-top:10px;color:#c2407a">Finish the incomplete pieces above to submit.</p>`}
+      <button class="btn btn-primary" id="submit">Submit my responses</button>
+      ${allDone ? "" : `<p class="small" style="text-align:center;margin-top:10px;color:#6b7d77">Answering every question is optional — you can submit whenever you're ready.</p>`}
     </div>
   </div></div>`;
       }
@@ -1314,7 +1314,7 @@
         };
 
         document.getElementById("nextPiece").onclick = () => {
-          if (!validatePiece(pid)) return;
+          // Questions are optional — advance freely without answering every one.
           if (S.pieceIndex + 1 < S.pieceOrder.length) {
             S.pieceIndex++;
             save();
@@ -1402,10 +1402,11 @@
         }
       }
       function buildRows() {
-        // One row per (respondent × piece) — exactly the data-dictionary fields (Section 7)
-        return S.pieceOrder.filter(pieceComplete).map((pid) => {
+        // One row per (respondent × piece), bifurcated by product catalogue.
+        // Every assigned piece gets a row; unanswered questions are written blank.
+        return S.pieceOrder.map((pid) => {
           const p = PIECE_BY_ID[pid],
-            a = S.answers[pid];
+            a = S.answers[pid] || {};
           return {
             timestamp: new Date().toISOString(),
             respondentId: "r_" + hashStr(S.phone),
@@ -1416,19 +1417,19 @@
             portfolio: p.portfolio,
             pieceId: p.pieceId,
             pieceName: p.pieceName,
-            q1_reaction: a.q1_reaction,
-            q2_price: a.q2_price,
+            q1_reaction: a.q1_reaction || "",
+            q2_price: a.q2_price || "",
             q3_occasions: (a.q3_occasions || []).join("; "),
-            q4_uniqueness: a.q4_uniqueness,
-            q5_intent: a.q5_intent,
-            oneLiner: a.oneLiner.trim(),
+            q4_uniqueness: a.q4_uniqueness || "",
+            q5_intent: a.q5_intent || "",
+            oneLiner: (a.oneLiner || "").trim(),
             secondsOnPiece: a.secondsOnPiece || 0,
             totalSeconds: S.totalSeconds,
           };
         });
       }
       async function submitAll() {
-        if (!S.pieceOrder.every(pieceComplete)) return;
+        // Questions are optional — submit is always allowed; unanswered fields are written blank.
         const btn = document.getElementById("submit");
         btn.disabled = true;
         btn.textContent = "Sending…";
